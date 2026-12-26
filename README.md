@@ -1,5 +1,7 @@
 # Workroom Portal
 
+[![CI](https://github.com/Seung-Won-Yu/workroom-portal/actions/workflows/ci.yml/badge.svg)](https://github.com/Seung-Won-Yu/workroom-portal/actions/workflows/ci.yml)
+
 AI 에이전트에게 일을 맡기고, 결과 파일을 팀과 함께 보는 웹 포털입니다. 조사·개발·요약 봇에 요청하면 결과가 내 작업공간에 파일로 쌓이고, 확인한 것만 팀 공유로 옮깁니다. 혼자 만든 개인 프로젝트입니다.
 
 <p align="center">
@@ -87,17 +89,31 @@ python3 -m workroom.agent.worker      # 봇 요청 처리
 
 ```text
 workroom/
-  core/      설정, 권한 판정, 세션, 기록
+  core/      설정, 권한 판정, 세션, 파일 이력
   agent/     봇 역할, 스킬 선택, 대기열, 작업 처리기
-  files/     목록, 상세, 미리보기, 내려받기
-  admin/     전체 검색, 보관함, 사용자 점검
-  web/       HTTP, JSON API, 업로드, 로그인
-frontend/    React, TypeScript, Vite
+  files/     파일 정보, 미리보기, 내려받기
+  admin/     전체 검색, 보관함, 작업 기록
+  web/       주소 연결, 로그인, 업로드
+    api/     화면이 부르는 JSON API (파일, 공유·보관, 봇, 계정, 관리자)
+frontend/src/components/
+  workspace/ 폴더 목록, 파일 상세, 팀 공유
+  agent/     봇 대화, 참고 자료 고르기
+  admin/     관리자 화면 다섯 개
 scripts/     시작, 계정 설정, 비밀번호 초기화, 정리, 자체 점검
-tests/       업로드와 작업 처리기 단위 테스트
+tests/       업로드, 작업 처리기, 파일 이력 단위 테스트
 ```
 
 백엔드는 웹 프레임워크 없이 Python 표준 라이브러리로 만들었습니다. 봇 요청은 JSONL 파일에 쌓고 파일 잠금으로 동시 쓰기를 막습니다. 그래서 macOS와 Linux에서만 돌아갑니다.
+
+## 막혔을 때
+
+| 증상 | 확인할 것 |
+|---|---|
+| "화면을 먼저 빌드하세요" 라며 안 켜짐 | `frontend` 에서 `npm ci && npm run build` 를 먼저 실행합니다 |
+| 봇 요청이 계속 "대기중" | 작업 처리기가 꺼져 있습니다. `start.sh` 로 켜거나 `python3 -m workroom.agent.worker` 를 따로 실행합니다 |
+| 봇 요청이 바로 실패함 | `hermes` 명령이 실행되는지, `HERMES_BIN` 이 맞는지 봅니다 |
+| Word·PowerPoint가 글자로만 보임 | LibreOffice와 poppler를 설치합니다 |
+| 비밀번호를 잊음 | `python3 -m scripts.reset_password 아이디` 를 실행하고 포털을 다시 켭니다 |
 
 ## 테스트
 
@@ -105,7 +121,7 @@ tests/       업로드와 작업 처리기 단위 테스트
 python3 -m unittest discover -s tests
 ```
 
-포털을 켠 상태에서 아래 두 가지를 더 돌립니다. 테스트 파일을 만들므로 `WORKROOM_HOME` 을 임시 폴더로 바꿔서 실행하세요.
+포털을 켠 상태에서 아래 두 가지를 더 돌립니다. 테스트 파일을 만들므로 포털과 테스트 모두 `WORKROOM_HOME` 을 임시 폴더로 바꿔서 실행하세요. 포트를 바꿨으면 `PORTAL_BASE_URL` 도 맞춥니다.
 
 ```bash
 python3 -m scripts.selftest            # API, 권한, 미리보기
