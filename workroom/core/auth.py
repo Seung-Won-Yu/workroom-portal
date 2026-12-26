@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-import hmac
-import html
 import http.cookies
 
 from workroom.core.scopes import is_private_client
@@ -23,28 +21,6 @@ class PortalAuthMixin:
         if user and user.get("disabled"):
             return None
         return user
-
-    def csrf_input(self) -> str:
-        payload = self.current_session() or {}
-        token = str(payload.get("csrf", ""))
-        return f'<input type="hidden" name="csrf_token" value="{html.escape(token, quote=True)}">'
-
-    def verify_csrf_value(self, user: dict, token: str) -> bool:
-        payload = self.current_session() or {}
-        expected = str(payload.get("csrf", ""))
-        if expected and token and hmac.compare_digest(expected, str(token)):
-            return True
-        self.audit_event(user, "csrf_denied", status="denied", reason="bad_csrf")
-        self.send_html(
-            "요청 차단",
-            "<div class='card'><h2>요청 차단</h2><p>보안 토큰이 만료되었거나 맞지 않습니다. 페이지를 새로고침한 뒤 다시 시도하세요.</p></div>",
-            403,
-            user.get("name"),
-        )
-        return False
-
-    def verify_csrf_form(self, user: dict, form: dict) -> bool:
-        return self.verify_csrf_value(user, form.get("csrf_token", [""])[0])
 
     def require_user(self) -> dict | None:
         if not is_private_client(self.peer_ip()):

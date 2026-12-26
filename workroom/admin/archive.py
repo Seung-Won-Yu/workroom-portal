@@ -19,7 +19,7 @@ from workroom.core.settings import (
     OFFICE_PREVIEW_EXTENSIONS,
 )
 from workroom.files.preview import convert_office_to_pdf, pptx_thumbnail, render_pdf_pages
-from workroom.web.ui import preview_page
+from workroom.files.page import preview_page
 from workroom.core.urls import portal_url
 
 
@@ -159,7 +159,6 @@ class AdminArchiveMixin:
             root,
             target,
             archive_rel,
-            include_folder_link=False,
             show_toolbar=show_toolbar,
             xlsx_sheet=xlsx_sheet,
             xlsx_route="/admin/archive/view" if show_toolbar else "/admin/archive/preview",
@@ -206,11 +205,7 @@ class AdminArchiveMixin:
             owner, root, target, archive_rel = resolved
             data = preview_page(target.name, self.admin_archive_preview_body(owner, root, target, archive_rel, query, show_toolbar=True))
             self.audit_event(user, "preview_open", root, archive_rel, target, status="ok", reason="admin_archive")
-        self.send_response(200)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
-        self.send_header("Content-Length", str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
+        self.send_page(data)
 
     def admin_archive_download(self, user: dict, query: dict):
         resolved = self.resolve_admin_archive_item(user, query)

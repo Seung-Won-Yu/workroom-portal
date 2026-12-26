@@ -3,7 +3,6 @@ import argparse
 from pathlib import Path
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from workroom.web.actions import PortalActionsMixin
 from workroom.admin.views import AdminViewsMixin
 from workroom.web.api import PortalApiMixin
 from workroom.core.auth import PortalAuthMixin
@@ -20,7 +19,6 @@ class Handler(
     PortalApiMixin,
     PortalAuthMixin,
     PortalHttpMixin,
-    PortalActionsMixin,
     AdminViewsMixin,
     UserViewsMixin,
     FileViewsMixin,

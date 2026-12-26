@@ -7,6 +7,7 @@ from workroom.core.scopes import (
     root_by_id,
     safe_name,
     search_key,
+    user_team_key,
 )
 from workroom.core.settings import (
     AUDIT_ACTION_LABELS,
@@ -68,11 +69,7 @@ class AdminCommonMixin:
                 if team:
                     return team
         root_label = str(event.get("root_label") or "")
-        if "team-alpha" in root_label:
-            return "team-alpha"
-        if "team-beta" in root_label:
-            return "team-beta"
-        return ""
+        return next((team for team in map(user_team_key, self.portal.all_users()) if team and team in root_label), "")
 
     def filter_events(self, events: list[dict], query: dict) -> list[dict]:
         actor = query.get("actor", [""])[0].strip()

@@ -1,37 +1,54 @@
 #!/usr/bin/env python3
+"""주소를 처리 함수에 연결한다. JSON API 주소는 web/api/base.py 에 있다."""
 import secrets
 import urllib.parse
 
 from workroom.core.scopes import now_ts, verify_password
-from workroom.web.ui import html_page
 from workroom.core.urls import portal_url
+
+SESSION_SECONDS = 60 * 60 * 12
+MAX_LOGIN_BYTES = 16 * 1024
+
+# 로그인한 사용자에게 파일이나 미리보기를 보내는 주소
+FILE_ROUTES = {
+    "/preview": "preview_file",
+    "/pdf_page": "pdf_page",
+    "/converted_page": "converted_page",
+    "/raw": "raw_file",
+    "/asset": "asset_file",
+    "/thumbnail": "thumbnail",
+    "/download": "download",
+    "/admin/archive/view": "admin_archive_view",
+    "/admin/archive/preview": "admin_archive_preview",
+    "/admin/archive/download": "admin_archive_download",
+    "/admin/archive/raw": "admin_archive_raw",
+    "/admin/archive/pdf_page": "admin_archive_pdf_page",
+    "/admin/archive/converted_page": "admin_archive_converted_page",
+    "/admin/archive/thumbnail": "admin_archive_thumbnail",
+}
+# 짧은 주소로 들어온 관리자를 앱 화면으로 보낸다.
+ADMIN_VIEWS = {
+    "/admin": "admin-overview",
+    "/admin/archive": "admin-archive",
+    "/admin/activity": "admin-activity",
+    "/admin/search": "admin-search",
+    "/admin/user": "admin-user",
+}
+ADMIN_PARAMS = ("q", "type", "status", "owner", "team", "scope", "sort", "actor", "action", "username")
+FOLDER_PARAMS = ("q", "type", "status", "date_from", "date_to", "sort")
 
 
 class PortalRouterMixin:
-    def query_value(self, query: dict, key: str) -> str:
-        return query.get(key, [""])[0].strip()
-
-    def redirect_to_react_folder(self, query: dict):
-        params = {"root": self.query_value(query, "root")}
-        selected = self.query_value(query, "selected")
-        rel_path = selected or self.query_value(query, "path")
-        if selected:
-            params["file"] = rel_path
-        elif rel_path:
-            params["path"] = rel_path
-        for key in ("q", "type", "status", "date_from", "date_to", "sort", "msg", "archived_name", "archived_path", "archived_at", "archived_by"):
-            value = self.query_value(query, key)
-            if value:
-                params[key] = value
+    def redirect_to_app(self, query: dict, params: dict[str, str], kept: tuple[str, ...]):
+        for key in kept:
+            params[key] = query.get(key, [""])[0].strip()
         self.redirect(portal_url("/app", params))
 
-    def redirect_to_react_admin(self, view: str, query: dict):
-        params = {"view": view, "root": "all"}
-        for key in ("q", "type", "status", "owner", "team", "scope", "sort", "actor", "action", "username", "msg"):
-            value = self.query_value(query, key)
-            if value:
-                params[key] = value
-        self.redirect(portal_url("/app", params))
+    def redirect_to_workspace(self, query: dict, is_file: bool):
+        path = query.get("path", [""])[0].strip()
+        selected = query.get("selected", [""])[0].strip()
+        target = {"file": selected or path} if is_file or selected else {"path": path}
+        self.redirect_to_app(query, {"root": query.get("root", [""])[0].strip(), **target}, FOLDER_PARAMS)
 
     def require_admin_user(self) -> dict | None:
         user = self.require_user()
@@ -42,175 +59,61 @@ class PortalRouterMixin:
             return None
         return user
 
+    def send_not_found(self):
+        self.send_html("찾을 수 없음", "<div class='card'><h2>404</h2><p>없는 경로입니다.</p></div>", 404)
+
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
         query = urllib.parse.parse_qs(parsed.query)
         path = parsed.path
         if path.startswith("/api/"):
             self.handle_api_get(path, query)
-            return
-        if path.startswith("/static/"):
+        elif path.startswith("/static/"):
             self.send_static_asset(path)
-            return
-        if path == "/health":
+        elif path == "/health":
             self.send_health()
         elif path in {"/", "/app"}:
-            user = self.require_user()
-            if user:
+            if self.require_user():
                 self.send_react_app()
         elif path == "/login":
             self.login_page()
         elif path == "/logout":
-            user = self.current_user()
-            if user:
-                self.audit_event(user, "logout")
-            self.send_response(303)
-            self.send_header("Location", "/login")
-            self.send_header("Set-Cookie", self.session_cookie_header("", 0))
-            self.end_headers()
-        elif path == "/legacy":
+            self.logout()
+        elif path in ADMIN_VIEWS:
+            if self.require_admin_user():
+                self.redirect_to_app(query, {"view": ADMIN_VIEWS[path], "root": "all"}, ADMIN_PARAMS)
+        elif path in {"/browse", "/view"}:
             if self.require_user():
-                self.redirect("/app")
-        elif path == "/admin":
-            if self.require_admin_user():
-                self.redirect_to_react_admin("admin-overview", query)
-        elif path == "/admin/archive":
-            if self.require_admin_user():
-                self.redirect_to_react_admin("admin-archive", query)
-        elif path == "/admin/archive/view":
+                self.redirect_to_workspace(query, is_file=path == "/view")
+        elif path in FILE_ROUTES:
             user = self.require_user()
             if user:
-                self.admin_archive_view(user, query)
-        elif path == "/admin/archive/preview":
-            user = self.require_user()
-            if user:
-                self.admin_archive_preview(user, query)
-        elif path == "/admin/archive/download":
-            user = self.require_user()
-            if user:
-                self.admin_archive_download(user, query)
-        elif path == "/admin/archive/raw":
-            user = self.require_user()
-            if user:
-                self.admin_archive_raw(user, query)
-        elif path == "/admin/archive/pdf_page":
-            user = self.require_user()
-            if user:
-                self.admin_archive_pdf_page(user, query)
-        elif path == "/admin/archive/converted_page":
-            user = self.require_user()
-            if user:
-                self.admin_archive_converted_page(user, query)
-        elif path == "/admin/archive/thumbnail":
-            user = self.require_user()
-            if user:
-                self.admin_archive_thumbnail(user, query)
-        elif path == "/admin/activity":
-            if self.require_admin_user():
-                self.redirect_to_react_admin("admin-activity", query)
-        elif path == "/admin/search":
-            if self.require_admin_user():
-                self.redirect_to_react_admin("admin-search", query)
-        elif path == "/admin/user":
-            if self.require_admin_user():
-                self.redirect_to_react_admin("admin-user", query)
-        elif path == "/browse":
-            if self.require_user():
-                self.redirect_to_react_folder(query)
-        elif path == "/view":
-            user = self.require_user()
-            if user:
-                self.view_file(user, query)
-        elif path == "/preview":
-            user = self.require_user()
-            if user:
-                self.preview_file(user, query)
-        elif path == "/converted":
-            user = self.require_user()
-            if user:
-                self.converted_file(user, query)
-        elif path == "/pdf_page":
-            user = self.require_user()
-            if user:
-                self.pdf_page(user, query)
-        elif path == "/converted_page":
-            user = self.require_user()
-            if user:
-                self.converted_page(user, query)
-        elif path == "/raw":
-            user = self.require_user()
-            if user:
-                self.raw_file(user, query)
-        elif path == "/asset":
-            user = self.require_user()
-            if user:
-                self.asset_file(user, query)
+                getattr(self, FILE_ROUTES[path])(user, query)
         elif path.startswith("/asset_path/"):
             user = self.require_user()
             if user:
                 self.asset_path_file(user, path)
-        elif path == "/thumbnail":
-            user = self.require_user()
-            if user:
-                self.thumbnail(user, query)
-        elif path == "/download":
-            user = self.require_user()
-            if user:
-                self.download(user, query)
         else:
-            self.send_html("찾을 수 없음", "<div class='card'><h2>404</h2><p>없는 경로입니다.</p></div>", 404)
+            self.send_not_found()
 
     def do_POST(self):
-        parsed = urllib.parse.urlparse(self.path)
-        if parsed.path.startswith("/api/"):
-            self.handle_api_post(parsed.path)
-            return
-        if parsed.path == "/upload_file":
-            user = self.require_user()
-            if user:
-                self.upload_file(user)
-            return
+        path = urllib.parse.urlparse(self.path).path
+        if path.startswith("/api/"):
+            self.handle_api_post(path)
+        elif path == "/login":
+            self.login()
+        else:
+            self.send_not_found()
 
+    def login(self):
         try:
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
+            length = -1
+        if not 0 <= length <= MAX_LOGIN_BYTES:
             self.send_html("잘못된 요청", "<div class='card'><h2>잘못된 요청</h2><p>요청 길이가 올바르지 않습니다.</p></div>", 400)
             return
-        if length < 0:
-            self.send_html("잘못된 요청", "<div class='card'><h2>잘못된 요청</h2><p>요청 길이가 올바르지 않습니다.</p></div>", 400)
-            return
-        data = self.rfile.read(length).decode("utf-8")
-        form = urllib.parse.parse_qs(data)
-
-        if parsed.path == "/archive_delete":
-            user = self.require_user()
-            if user and self.verify_csrf_form(user, form):
-                self.archive_delete(user, form)
-            return
-        if parsed.path == "/rename_item":
-            user = self.require_user()
-            if user and self.verify_csrf_form(user, form):
-                self.rename_item(user, form)
-            return
-        if parsed.path == "/move_to_shared":
-            user = self.require_user()
-            if user and self.verify_csrf_form(user, form):
-                self.move_to_shared(user, form)
-            return
-        if parsed.path == "/set_file_status":
-            user = self.require_user()
-            if user and self.verify_csrf_form(user, form):
-                self.set_file_status(user, form)
-            return
-        if parsed.path == "/restore_archive":
-            user = self.require_user()
-            if user and self.verify_csrf_form(user, form):
-                self.restore_archive(user, form)
-            return
-
-        if parsed.path != "/login":
-            self.send_html("찾을 수 없음", "<div class='card'><h2>404</h2><p>없는 경로입니다.</p></div>", 404)
-            return
+        form = urllib.parse.parse_qs(self.rfile.read(length).decode("utf-8", errors="replace"))
         username = form.get("username", [""])[0].strip()
         password = form.get("password", [""])[0]
         audit_user = {"username": username or "-", "name": username or "-"}
@@ -226,40 +129,34 @@ class PortalRouterMixin:
             self.login_page("아이디 또는 비밀번호가 맞지 않습니다. 비밀번호가 기억나지 않으면 관리자에게 아이디와 현재 접속 주소를 보내 초기화를 요청하세요.")
             return
         self.portal.clear_login_failures(client_ip, username)
-        token = self.portal.sign({"u": username, "exp": now_ts() + 60 * 60 * 12, "csrf": secrets.token_urlsafe(32)})
+        token = self.portal.sign({"u": username, "exp": now_ts() + SESSION_SECONDS, "csrf": secrets.token_urlsafe(32)})
         self.audit_event(user, "login_success")
-        self.send_response(303)
-        self.send_header("Location", "/app")
-        self.send_header("Set-Cookie", self.session_cookie_header(token, 60 * 60 * 12))
-        self.end_headers()
+        self.redirect("/app", self.session_cookie_header(token, SESSION_SECONDS))
+
+    def logout(self):
+        user = self.current_user()
+        if user:
+            self.audit_event(user, "logout")
+        self.redirect("/login", self.session_cookie_header("", 0))
 
     def do_HEAD(self):
-        parsed = urllib.parse.urlparse(self.path)
-        if parsed.path.startswith("/static/"):
-            self.send_static_asset(parsed.path, include_body=False)
-            return
-        if parsed.path == "/health":
+        path = urllib.parse.urlparse(self.path).path
+        if path.startswith("/static/"):
+            self.send_static_asset(path, include_body=False)
+        elif path == "/health":
             self.send_health(include_body=False)
-            return
-        if parsed.path in {"/", "/app"}:
+        elif path in {"/", "/app"}:
             if self.current_user():
                 self.send_react_app(include_body=False)
             else:
-                self.send_response(303)
-                self.send_header("Location", "/login")
-                self.end_headers()
-            return
-        if parsed.path == "/login":
+                self.redirect("/login")
+        elif path == "/login":
             if self.current_user():
-                self.send_response(303)
-                self.send_header("Location", "/app")
+                self.redirect("/app")
+            else:
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.end_headers()
-                return
-            data = html_page("로그인", "", None)
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(data)))
+        else:
+            self.send_response(404)
             self.end_headers()
-            return
-        self.send_response(404)
-        self.end_headers()

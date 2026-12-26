@@ -103,7 +103,7 @@ class AdminSearchMixin:
                     continue
                 status_key = ""
                 if status_filter:
-                    status_key = file_status_key(admin_root, rel, self.portal.events_for_target(path, limit=12))
+                    status_key = file_status_key(admin_root, rel, self.portal.history.status_events(path))
                     if status_key != status_filter:
                         continue
 
@@ -135,7 +135,7 @@ class AdminSearchMixin:
         display_entries = entries[:result_limit]
         if not status_filter:
             for item in display_entries:
-                item["status_key"] = file_status_key(admin_root, str(item["rel"]), self.portal.events_for_target(item["path"], limit=12))
+                item["status_key"] = file_status_key(admin_root, str(item["rel"]), self.portal.history.status_events(item["path"]))
         return {
             "entries": display_entries,
             "total": len(entries),

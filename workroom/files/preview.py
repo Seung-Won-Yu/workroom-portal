@@ -20,7 +20,7 @@ from workroom.core.settings import (
     PDF_RENDER_DPI,
     PREVIEW_CACHE_DIR,
 )
-from workroom.core.urls import portal_url
+from workroom.core.urls import app_file_url, portal_url
 
 
 def docx_text_preview(path: Path) -> str:
@@ -240,7 +240,7 @@ def xlsx_preview_html(
     grid: dict,
     root_id: str = "",
     rel_path: str = "",
-    route: str = "/view",
+    route: str = "/preview",
     extra_params: dict[str, str] | None = None,
 ) -> str:
     sheet_name = str(grid.get("sheet_name", "Sheet1"))
@@ -481,7 +481,7 @@ def markdown_target_url(url: str, root_id: str = "", rel_path: str = "", as_imag
         if parsed.fragment:
             asset_url += "#" + urllib.parse.quote(parsed.fragment)
         return asset_url
-    return portal_url("/view", {"root": root_id, "path": joined})
+    return app_file_url(root_id, joined)
 
 
 def html_preview_srcdoc(source: str, root_id: str, rel_path: str) -> str:
@@ -504,7 +504,9 @@ def markdown_link_html(label: str, url: str, root_id: str, rel_path: str) -> str
         return f"{label} ({html.escape(html.unescape(url))})"
     if href.startswith(("http://", "https://")):
         return f'<a href="{html.escape(href, quote=True)}" target="_blank" rel="noopener noreferrer">{label}</a>'
-    return f'<a href="{html.escape(href, quote=True)}">{label}</a>'
+    # 미리보기는 앱 안의 틀에서 열리므로 다른 파일은 바깥 창에서 연다.
+    target = "" if href.startswith("#") else ' target="_top"'
+    return f'<a href="{html.escape(href, quote=True)}"{target}>{label}</a>'
 
 
 def markdown_image_html(alt: str, url: str, root_id: str, rel_path: str) -> str:

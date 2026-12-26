@@ -2,9 +2,7 @@
 import datetime as dt
 import hashlib
 import hmac
-import html
 import ipaddress
-import json
 import mimetypes
 import os
 from pathlib import Path
@@ -329,44 +327,6 @@ def can_upload_to_folder(root: dict, folder: Path, rel_path: str = "") -> bool:
     return bool(personal_upload_dir_key(folder_rel if folder_rel != "." else rel_path))
 
 
-def operation_notice_html(msg: str, details: dict[str, str] | None = None) -> str:
-    messages = {
-        "archived": "보관함으로 이동했습니다. 실제 삭제가 아니며, 복구가 필요하면 관리자에게 파일명과 원래 위치를 알려주세요.",
-        "renamed": "이름을 변경했습니다.",
-        "restored": "보관함에서 원래 작업공간으로 복구했습니다.",
-        "shared": "팀 공유로 이동했습니다. 이제 같은 팀원이 팀 공유공간에서 확인할 수 있으며, 이 파일은 개인 작업공간 목록에는 더 이상 표시되지 않습니다.",
-        "status_updated": "파일 상태를 변경했습니다.",
-        "upload_scope": "업로드는 개발 산출물, 조사 자료, 요약/보고 자료 폴더에서만 가능합니다.",
-        "uploaded": "개인공간에 업로드했습니다. 검토 후 필요한 파일만 팀 공유로 이동하세요.",
-    }
-    text = messages.get(msg)
-    if not text:
-        return ""
-    if msg == "archived" and details:
-        detail_rows = []
-        for key, label in (
-            ("archived_name", "파일명"),
-            ("archived_path", "원래 위치"),
-            ("archived_at", "보관한 시간"),
-            ("archived_by", "요청자"),
-        ):
-            value = details.get(key, "")
-            if value:
-                detail_rows.append(f"<li><strong>{html.escape(label)}</strong><span>{html.escape(value)}</span></li>")
-        if detail_rows:
-            return f"""<div class="notice success">
-              <p>{html.escape(text)}</p>
-              <p>복구가 필요하면 아래 정보를 관리자에게 보내주세요.</p>
-              <ul class="notice-detail-list">{''.join(detail_rows)}</ul>
-            </div>"""
-    return f"<div class='notice success'>{html.escape(text)}</div>"
-
-
-def confirm_onsubmit(message: str) -> str:
-    payload = json.dumps(message, ensure_ascii=False)
-    return f'onsubmit="return confirm({html.escape(payload, quote=True)});"'
-
-
 def archive_destination(root_path: Path, rel_path: str) -> Path:
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     normalized = normalized_rel_path(rel_path)
@@ -435,17 +395,6 @@ def event_primary_path(event: dict) -> str:
     return str(event.get("after_path") or event.get("path") or event.get("before_path") or "")
 
 
-def event_matches_target(event: dict, target: Path) -> bool:
-    try:
-        target_s = str(target.resolve())
-    except OSError:
-        return False
-    for key in ("path_abs", "before_path_abs", "after_path_abs", "archive_path_abs"):
-        if event.get(key) == target_s:
-            return True
-    return False
-
-
 def file_status_key(root: dict, rel_path: str, events: list[dict]) -> str:
     normalized = normalized_rel_path(rel_path)
     parts = [part for part in normalized.split("/") if part]
@@ -510,26 +459,6 @@ def date_filter_bounds(date_from: str, date_to: str) -> tuple[float | None, floa
         end = dt.datetime.combine(dt.date.fromisoformat(date_to), dt.time.max)
         end_ts = end.timestamp()
     return start_ts, end_ts
-
-
-def listing_state_params(
-    q: str = "",
-    type_filter: str = "",
-    status_filter: str = "",
-    date_from: str = "",
-    date_to: str = "",
-    sort_key: str = "name",
-) -> dict[str, str]:
-    params = {
-        "q": q,
-        "type": type_filter,
-        "status": status_filter,
-        "date_from": date_from,
-        "date_to": date_to,
-    }
-    if sort_key != "name":
-        params["sort"] = sort_key
-    return params
 
 
 def file_type_info(path: Path, is_dir: bool) -> tuple[str, str, str]:

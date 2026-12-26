@@ -12,13 +12,13 @@ import unicodedata
 from workroom.core.scopes import (
     b64,
     cleanup_cache_dir,
-    event_matches_target,
     format_size,
     now_ts,
     rotate_audit_log,
     safe_name,
     unb64,
 )
+from workroom.core.history import FileHistory
 from workroom.core.settings import (
     AUDIT_LOG_PATH,
     CACHE_MAX_BYTES,
@@ -39,7 +39,7 @@ class Portal:
         self.config_lock = threading.Lock()
         self.login_failures: dict[tuple[str, str], list[float]] = {}
         self.login_lock = threading.Lock()
-        self.audit_write_failures = 0
+        self.history = FileHistory(AUDIT_LOG_PATH)
         self.maintenance_summary = self.run_maintenance()
 
     def run_maintenance(self) -> dict:
@@ -133,7 +133,6 @@ class Portal:
             with AUDIT_LOG_PATH.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
         except OSError as exc:
-            self.audit_write_failures += 1
             print(f"audit log write failed: {exc}", flush=True)
 
     def recent_events(self, limit: int = MAX_AUDIT_DISPLAY * 4) -> list[dict]:
@@ -149,15 +148,6 @@ class Portal:
                 continue
             if len(events) >= limit:
                 break
-        return events
-
-    def events_for_target(self, target: Path, limit: int = 8) -> list[dict]:
-        events = []
-        for event in self.recent_events(160):
-            if event_matches_target(event, target):
-                events.append(event)
-                if len(events) >= limit:
-                    break
         return events
 
     def root_for(self, user: dict, root_id: str) -> dict | None:

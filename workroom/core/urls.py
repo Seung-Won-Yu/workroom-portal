@@ -9,9 +9,9 @@ def portal_url(route: str, params: dict[str, str]) -> str:
     return route + "?" + urllib.parse.urlencode(cleaned)
 
 
-def app_folder_url(root_id: str, path: str = "", params: dict[str, str] | None = None) -> str:
-    return portal_url("/app", {"root": root_id, "path": path, **(params or {})})
+def app_folder_url(root_id: str, path: str = "") -> str:
+    return portal_url("/app", {"root": root_id, "path": path})
 
 
-def app_file_url(root_id: str, path: str, params: dict[str, str] | None = None) -> str:
-    return portal_url("/app", {"root": root_id, "file": path, **(params or {})})
+def app_file_url(root_id: str, path: str) -> str:
+    return portal_url("/app", {"root": root_id, "file": path})

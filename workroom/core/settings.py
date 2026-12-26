@@ -78,11 +78,6 @@ PERSONAL_UPLOAD_DIRS = {
     "research": "조사 자료",
     "summary": "요약/보고 자료",
 }
-PERSONAL_UPLOAD_HINTS = {
-    "dev": "코드, 스크립트, 자동화 결과물",
-    "research": "리서치, 참고 문서, 수집 자료",
-    "summary": "요약본, 보고서, 발표 자료",
-}
 SHARED_MOVE_TARGETS = {
     "research": "팀 리서치 공유",
     "dev": "팀 개발 공유",

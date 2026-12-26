@@ -18,7 +18,7 @@ from workroom.core.settings import (
     MAX_ZIP_SOURCE_BYTES,
     OFFICE_PREVIEW_EXTENSIONS,
 )
-from workroom.web.ui import preview_page
+from workroom.files.page import preview_page
 
 
 class FileStreamMixin:
@@ -39,38 +39,12 @@ class FileStreamMixin:
                     root,
                     target,
                     rel_path,
-                    include_folder_link=False,
                     show_toolbar=False,
                     show_heading=False,
                     xlsx_sheet=xlsx_sheet,
-                    xlsx_route="/preview",
                 ),
             )
-        self.send_response(200)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
-        self.send_header("Content-Length", str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
-
-    def converted_file(self, user: dict, query: dict):
-        root_id = query.get("root", [""])[0]
-        rel_path = query.get("path", [""])[0]
-        root, target = self.portal.resolve_path(user, root_id, rel_path)
-        if (
-            not root
-            or not target
-            or not target.exists()
-            or not target.is_file()
-            or target.suffix.lower() not in OFFICE_PREVIEW_EXTENSIONS
-        ):
-            self.send_html("접근 불가", "<div class='card'><h2>접근 불가</h2><p>허용되지 않은 파일입니다.</p></div>", 403, user.get("name"))
-            return
-        pdf_path, error = convert_office_to_pdf(target)
-        if not pdf_path:
-            self.audit_event(user, "preview_failed", root, rel_path, target, status="failed", reason="office_pdf_convert", error=error or "")
-            self.send_html("변환 실패", f"<div class='card'><h2>변환 실패</h2><p>{html.escape(error or 'PDF 변환에 실패했습니다.')}</p></div>", 500, user.get("name"))
-            return
-        self.stream_file(pdf_path, download_name=f"{target.stem}.pdf", inline=True)
+        self.send_page(data)
 
     def page_from_query(self, query: dict) -> int:
         try:

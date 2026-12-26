@@ -2,10 +2,10 @@
 import datetime as dt
 import html
 from pathlib import Path
-import urllib.parse
 
 from workroom.core.scopes import normalized_rel_path, request_client_ip, root_by_id
 from workroom.core.model import Portal
+from workroom.core.urls import app_folder_url
 from workroom.web.ui import html_page, react_app_page, static_asset_response
 
 
@@ -38,47 +38,34 @@ class PortalHttpMixin:
     def global_nav_html(self, user: dict | None) -> str:
         if not user:
             return ""
-        parsed = urllib.parse.urlparse(self.path)
-        query = urllib.parse.parse_qs(parsed.query)
-        path = parsed.path
-        root_id = query.get("root", [""])[0]
-        items: list[tuple[str, str, bool]] = [("워크룸", "/app", path in {"/", "/app"})]
-        is_admin = user.get("username") == "admin"
-        if is_admin:
-            items.extend(
-                [
-                    ("관리자", "/admin", path == "/admin"),
-                    ("전체 작업공간", "/browse?root=all", path in {"/browse", "/view"} and root_id == "all"),
-                    ("전체 산출물", "/admin/search", path == "/admin/search"),
-                    ("작업 기록", "/admin/activity", path == "/admin/activity"),
-                ]
-            )
+        links = [("워크룸", "/app")]
+        if user.get("username") == "admin":
+            links += [
+                ("관리자", "/admin"),
+                ("전체 작업공간", app_folder_url("all")),
+                ("전체 산출물", "/admin/search"),
+                ("작업 기록", "/admin/activity"),
+            ]
         else:
-            personal = root_by_id(user, "personal")
-            shared = root_by_id(user, "team_shared")
-            if personal:
-                items.append(("내 산출물", f"/browse?root={urllib.parse.quote(str(personal['id']))}", path in {"/browse", "/view"} and root_id == personal["id"]))
-            if shared:
-                items.append(("팀 공유", f"/browse?root={urllib.parse.quote(str(shared['id']))}", path in {"/browse", "/view"} and root_id == shared["id"]))
-        links = []
-        for label, href, active in items:
-            active_class = " active" if active else ""
-            current = ' aria-current="page"' if active else ""
-            links.append(f'<a class="nav-link{active_class}" href="{html.escape(href, quote=True)}"{current}>{html.escape(label)}</a>')
-        return f'<nav class="global-nav" aria-label="주요 이동">{"".join(links)}</nav>'
+            links += [(label, app_folder_url(root_id)) for label, root_id in (("내 산출물", "personal"), ("팀 공유", "team_shared")) if root_by_id(user, root_id)]
+        items = "".join(f'<a class="nav-link" href="{html.escape(href, quote=True)}">{html.escape(label)}</a>' for label, href in links)
+        return f'<nav class="global-nav" aria-label="주요 이동">{items}</nav>'
 
-    def send_html(self, title: str, body: str, status: int = 200, user_name: str | None = None):
-        current = self.current_user()
-        data = html_page(title, body, user_name, self.global_nav_html(current))
+    def send_page(self, data: bytes, status: int = 200):
         self.send_response(status)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
 
-    def redirect(self, location: str):
+    def send_html(self, title: str, body: str, status: int = 200, user_name: str | None = None):
+        self.send_page(html_page(title, body, user_name, self.global_nav_html(self.current_user())), status)
+
+    def redirect(self, location: str, cookie: str = ""):
         self.send_response(303)
         self.send_header("Location", location)
+        if cookie:
+            self.send_header("Set-Cookie", cookie)
         self.end_headers()
 
     def is_secure_request(self) -> bool:
