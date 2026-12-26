@@ -288,7 +288,7 @@ export type AdminUserPayload = {
   };
   personal: { exists: boolean; files: number; bytes: number; bytes_label: string; last_activity: string; url: string };
   shared: { exists: boolean; files: number; bytes: number; bytes_label: string; last_activity: string; url: string };
-  actions: { upload: number; preview_open: number; move_to_shared: number; status_update: number };
+  actions: { upload: number; move_to_shared: number; status_update: number };
   recent_files: Array<{ path: string; name: string; size: number; size_label: string; modified: string; url: string }>;
   recent_events: Array<{ time: string; action: string; action_label: string; path: string; status: string }>;
 };

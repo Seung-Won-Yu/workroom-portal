@@ -14,8 +14,8 @@ import {
 } from "./api";
 import type { AppView, Selection } from "./appTypes";
 import { ErrorState, LoadingState, NoticeState } from "./components/Feedback";
-import { AppShell, AdminSummaryPanel, AgentOutputBanner } from "./components/Shell";
-import { FolderView } from "./components/Workspace";
+import { AdminSummaryPanel, AppShell } from "./components/Shell";
+import { FolderView } from "./components/workspace/FolderView";
 import { DEFAULT_ADMIN_ACTIVITY, DEFAULT_ADMIN_SEARCH, DEFAULT_FILTERS, DEFAULT_TEAM_SHARED_FOLDER } from "./constants";
 import type {
   AdminActivityFilters,
@@ -41,11 +41,11 @@ function isAbortError(err: unknown) {
   return err instanceof Error && err.name === "AbortError";
 }
 
-const AdminOverviewPanel = lazy(() => import("./components/Admin").then((module) => ({ default: module.AdminOverviewPanel })));
-const AdminSearchPanel = lazy(() => import("./components/Admin").then((module) => ({ default: module.AdminSearchPanel })));
-const AdminActivityPanel = lazy(() => import("./components/Admin").then((module) => ({ default: module.AdminActivityPanel })));
-const AdminArchivePanel = lazy(() => import("./components/Admin").then((module) => ({ default: module.AdminArchivePanel })));
-const AdminUserPanel = lazy(() => import("./components/Admin").then((module) => ({ default: module.AdminUserPanel })));
+const AdminOverviewPanel = lazy(() => import("./components/admin/OverviewPanel").then((module) => ({ default: module.AdminOverviewPanel })));
+const AdminSearchPanel = lazy(() => import("./components/admin/SearchPanel").then((module) => ({ default: module.AdminSearchPanel })));
+const AdminActivityPanel = lazy(() => import("./components/admin/ActivityPanel").then((module) => ({ default: module.AdminActivityPanel })));
+const AdminArchivePanel = lazy(() => import("./components/admin/ArchivePanel").then((module) => ({ default: module.AdminArchivePanel })));
+const AdminUserPanel = lazy(() => import("./components/admin/UserPanel").then((module) => ({ default: module.AdminUserPanel })));
 
 function App() {
   const [session, setSession] = useState<SessionPayload | null>(null);
@@ -349,7 +349,6 @@ function App() {
           <NoticeState message={notice} />
         </div>
       ) : null}
-      {session && activeRoot && view === "files" ? <AgentOutputBanner activeRoot={activeRoot} folder={folder} file={file} /> : null}
       <Suspense fallback={<LoadingState />}>
         {session?.user.is_admin && view === "admin-overview" ? (
           <AdminOverviewPanel

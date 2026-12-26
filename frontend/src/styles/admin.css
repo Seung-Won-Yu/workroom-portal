@@ -643,7 +643,7 @@ table.data td.actions .btn:last-child { margin-right: 0; }
 }
 
 .user-metrics {
-  display: grid; grid-template-columns: repeat(6, 1fr); gap: 0;
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 0;
 }
 .user-metric {
   padding: 16px 18px;
