@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Maintenance helper for the Workroom Portal portal.
+"""Maintenance helper for Workroom Portal.
 
 The command is intentionally conservative:
 - dry-run is the default
@@ -20,10 +20,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable
 
+from workroom.core.settings import PORTAL_HOME
 
-PORTAL_DIR = Path("/home/portal/workspaces/admin/portal")
+
+PORTAL_DIR = PORTAL_HOME
 DEFAULT_CONFIG = PORTAL_DIR / "portal_config.json"
-DEFAULT_HERMES_PROFILES = Path("/home/portal/.hermes/profiles")
+DEFAULT_HERMES_PROFILES = Path.home() / ".hermes" / "profiles"
 ACTIVE_JOB_STATUSES = {"queued", "running"}
 TEST_NAME_MARKERS = (
     "portal-api-",

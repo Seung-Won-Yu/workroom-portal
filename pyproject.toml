@@ -9,6 +9,7 @@ dependencies = []
 
 [project.scripts]
 workroom-portal = "workroom.app:main"
+workroom-worker = "workroom.agent.worker:main"
 
 [tool.setuptools.packages.find]
 include = ["workroom*"]

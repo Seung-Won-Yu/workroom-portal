@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 import json
+import os
 from pathlib import Path
 import secrets
 
 from workroom.core.scopes import hash_password
-
-
-from workroom.core.settings import PORTAL_HOME, WORKROOM_HOME
+from workroom.core.settings import PORTAL_HOME, SHARED_MOVE_TARGETS, WORKROOM_HOME
 
 PORTAL_DIR = PORTAL_HOME
 CONFIG_PATH = PORTAL_DIR / "portal_config.json"
@@ -81,8 +80,8 @@ def main():
         existing = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
 
     config = {
-        "bind": "0.0.0.0",
-        "port": 8787,
+        "bind": os.environ.get("WORKROOM_BIND") or "127.0.0.1",
+        "port": int(os.environ.get("WORKROOM_PORT") or 8787),
         "secret_key": existing.get("secret_key") or secrets.token_urlsafe(48),
         "users": {},
     }
@@ -107,6 +106,9 @@ def main():
             if root["id"] == "personal":
                 folder_names = DEFAULT_PERSONAL_DIRS + (("admin",) if username == "admin" else ())
                 for folder_name in folder_names:
+                    (root_path / folder_name).mkdir(parents=True, exist_ok=True)
+            elif root["id"] == "team_shared":
+                for folder_name in SHARED_MOVE_TARGETS:
                     (root_path / folder_name).mkdir(parents=True, exist_ok=True)
 
     for username, old in existing_users.items():
@@ -133,7 +135,7 @@ def main():
 
     if new_passwords:
         lines = [
-            "Workroom Portal Portal initial passwords",
+            "Workroom Portal initial passwords",
             "Change these after rollout if needed.",
             "",
         ]

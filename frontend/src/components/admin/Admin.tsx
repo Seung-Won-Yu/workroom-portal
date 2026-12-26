@@ -691,7 +691,7 @@ export function AdminArchivePanel({
         <div>
           <p className="eyebrow">관리자</p>
           <h1>보관함</h1>
-          <p className="sub">직원이 보관함으로 이동한 산출물을 확인하고 원래 위치로 복구합니다.</p>
+          <p className="sub">사용자가 보관함으로 이동한 산출물을 확인하고 원래 위치로 복구합니다.</p>
         </div>
       </div>
       <div className="card" style={{ padding: 0 }}>
@@ -799,7 +799,7 @@ function AdminArchiveTable({
     return (
       <div className="empty-state" role="status">
         <h2>복구할 보관 항목이 없습니다.</h2>
-        <p>직원이 보관함으로 이동한 항목이 생기면 여기에 표시됩니다.</p>
+        <p>사용자가 보관함으로 이동한 항목이 생기면 여기에 표시됩니다.</p>
       </div>
     );
   }

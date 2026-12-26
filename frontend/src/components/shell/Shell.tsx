@@ -180,7 +180,7 @@ export function AppShell({
           {collapsed ? "›" : "‹"}
         </button>
         <div className="sidebar-brand">
-          <div className="brand-mark">e.</div>
+          <div className="brand-mark">W</div>
           <div className="brand-name">
             <strong>Workroom Portal</strong>
             <span>에이전트 산출물 포털</span>

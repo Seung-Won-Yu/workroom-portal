@@ -35,7 +35,6 @@ from workroom.core.settings import (
     TEXT_EXTENSIONS,
     WINDOWS_RESERVED_NAMES,
 )
-from workroom.core.urls import portal_url
 
 
 def now_ts():
@@ -568,11 +567,6 @@ def root_type_info(root: dict) -> tuple[str, str, str]:
     return "scope-default", "작업공간", "파일과 산출물을 확인하는 작업공간입니다."
 
 
-def root_badge_html(root: dict) -> str:
-    class_name, label, description = root_type_info(root)
-    return f'<span class="root-badge {class_name}" title="{html.escape(description, quote=True)}">{html.escape(label)}</span>'
-
-
 def summarize_workspace(path: Path, max_files: int = MAX_SCAN_FILES, exclude_selftests: bool = False) -> dict:
     summary = {
         "exists": path.exists() and path.is_dir(),
@@ -636,36 +630,6 @@ def user_team_key(user: dict) -> str:
 def root_by_id(user: dict, root_id: str) -> dict | None:
     return next((root for root in user.get("roots", []) if root.get("id") == root_id), None)
 
-
-def breadcrumb_html(root: dict, rel_path: str, root_id: str, current_name: str = "") -> str:
-    root_url = portal_url("/browse", {"root": root_id})
-    pieces = [
-        '<a href="/">홈</a>',
-        '<span class="crumb-separator">/</span>',
-    ]
-    clean_rel = "" if rel_path in ("", ".") else rel_path.strip("/")
-    parts = [part for part in clean_rel.split("/") if part]
-    if not parts and not current_name:
-        pieces.append(f'<span class="current">{html.escape(root["label"])}</span>')
-    else:
-        pieces.append(f'<a href="{html.escape(root_url, quote=True)}">{html.escape(root["label"])}</a>')
-
-    accumulated = []
-    for index, part in enumerate(parts):
-        accumulated.append(part)
-        is_last_folder = index == len(parts) - 1 and not current_name
-        pieces.append('<span class="crumb-separator">/</span>')
-        if is_last_folder:
-            pieces.append(f'<span class="current">{html.escape(part)}</span>')
-        else:
-            url = portal_url("/browse", {"root": root_id, "path": "/".join(accumulated)})
-            pieces.append(f'<a href="{html.escape(url, quote=True)}">{html.escape(part)}</a>')
-
-    if current_name:
-        pieces.append('<span class="crumb-separator">/</span>')
-        pieces.append(f'<span class="current">{html.escape(current_name)}</span>')
-
-    return '<nav class="breadcrumbs" aria-label="경로">' + "".join(pieces) + "</nav>"
 
 def path_tree_size(path: Path) -> int:
     try:

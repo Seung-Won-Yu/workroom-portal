@@ -1,9 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { dirname } from "node:path";
+import { homedir } from "node:os";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
+const home = process.env.WORKROOM_HOME || `${homedir()}/workroom`;
+
 function portalPassword(username: string) {
-  const passwordFile = "/home/portal/workspaces/admin/portal_initial_passwords.txt";
+  const passwordFile = `${home}/admin/portal_initial_passwords.txt`;
   for (const line of readFileSync(passwordFile, "utf-8").split(/\r?\n/)) {
     const [user, , password] = line.split("\t");
     if (user === username && password) return password;
@@ -52,7 +55,7 @@ function agentJob(role: string, outputPath: string, prompt: string) {
 
 test("React app restores a folder route and opens an output preview", async ({ page }, testInfo) => {
   const fixtureName = `qa-preview-route-${testInfo.project.name}.md`;
-  const fixturePath = `/home/portal/workspaces/team-alpha/user1/dev/${fixtureName}`;
+  const fixturePath = `${home}/team-alpha/user1/dev/${fixtureName}`;
   mkdirSync(dirname(fixturePath), { recursive: true });
   writeFileSync(fixturePath, "# QA preview route\n\n관리자 전체 작업공간 미리보기 확인용 문서입니다.\n");
 
@@ -139,9 +142,9 @@ test("React admin tabs render and preserve view state", async ({ page }) => {
 test("React agent conversation follows the selected bot folder", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "chromium", "mutates shared QA fixtures once");
 
-  const jobsPath = "/home/portal/workspaces/admin/portal/agent_jobs.jsonl";
-  const researchPath = "/home/portal/workspaces/team-alpha/user1/research/qa-session-research.md";
-  const devPath = "/home/portal/workspaces/team-alpha/user1/dev/qa-session-dev.md";
+  const jobsPath = `${home}/admin/portal/agent_jobs.jsonl`;
+  const researchPath = `${home}/team-alpha/user1/research/qa-session-research.md`;
+  const devPath = `${home}/team-alpha/user1/dev/qa-session-dev.md`;
   const backup = existsSync(jobsPath) ? readFileSync(jobsPath, "utf-8") : "";
 
   mkdirSync(dirname(researchPath), { recursive: true });
@@ -183,8 +186,8 @@ test("React agent conversation follows the selected bot folder", async ({ page }
 test("React agent reference picker stays inside personal and team scopes", async ({ page }, testInfo) => {
   const personalName = `qa-reference-personal-${testInfo.project.name}.md`;
   const teamName = `qa-reference-team-${testInfo.project.name}.md`;
-  const personalPath = `/home/portal/workspaces/team-alpha/user1/research/${personalName}`;
-  const teamPath = `/home/portal/workspaces/team-alpha/shared/dev/${teamName}`;
+  const personalPath = `${home}/team-alpha/user1/research/${personalName}`;
+  const teamPath = `${home}/team-alpha/shared/dev/${teamName}`;
 
   mkdirSync(dirname(personalPath), { recursive: true });
   mkdirSync(dirname(teamPath), { recursive: true });
@@ -227,7 +230,7 @@ test("React agent reference picker stays inside personal and team scopes", async
 test("React admin user report and archive restore modal stay compact", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "chromium", "mutates shared QA fixtures once");
 
-  const archiveFile = "/home/portal/workspaces/team-alpha/user1/.archive/deleted/20260526-qa/dev/admin-qa-restore.txt";
+  const archiveFile = `${home}/team-alpha/user1/.archive/deleted/20260526-qa/dev/admin-qa-restore.txt`;
   mkdirSync(dirname(archiveFile), { recursive: true });
   writeFileSync(archiveFile, "admin archive modal qa");
 
@@ -247,7 +250,7 @@ test("React admin user report and archive restore modal stay compact", async ({ 
     await page.getByRole("button", { name: "취소" }).click();
   } finally {
     rmSync(archiveFile, { force: true });
-    rmSync("/home/portal/workspaces/team-alpha/user1/.archive/deleted/20260526-qa", { force: true, recursive: true });
+    rmSync(`${home}/team-alpha/user1/.archive/deleted/20260526-qa`, { force: true, recursive: true });
   }
 });
 

@@ -41,8 +41,6 @@
 .btn.ghost { background: transparent; border-color: transparent; color: var(--text-2); }
 .btn.ghost:hover { background: var(--surface-2); color: var(--text); }
 .btn.sm { height: 32px; padding: 0 10px; font-size: 12px; border-radius: var(--radius-sm); }
-.btn.icon-only { padding: 0; width: 34px; justify-content: center; }
-.btn.icon-only.sm { width: 32px; }
 
 .upload-action {
   display: inline-flex;
@@ -134,8 +132,7 @@
   display: grid;
   gap: 7px;
 }
-.field > span,
-.checkline {
+.field > span {
   color: var(--text-2);
   font-size: 13px;
   font-weight: 600;
@@ -208,16 +205,6 @@
   border-color: var(--blue);
   color: var(--blue);
   background: var(--blue-soft);
-}
-.checkline {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-weight: 500;
-  line-height: 1.45;
-}
-.checkline input {
-  margin-top: 2px;
 }
 .dialog-reference {
   display: flex;
@@ -478,6 +465,3 @@
 }
 .card-head h2 { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0; white-space: nowrap; }
 .card-head .meta { color: var(--muted); font-size: 12px; white-space: nowrap; }
-.card-body { padding: 14px 18px; }
-.card-body.flush { padding: 0; }
-

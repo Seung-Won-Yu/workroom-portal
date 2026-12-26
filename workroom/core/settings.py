@@ -2,9 +2,9 @@
 import os
 from pathlib import Path
 
-# 배포 루트 — 환경변수로 바꿀 수 있다 (기본은 리눅스 서비스 계정 경로).
-WORKROOM_HOME = Path(os.environ.get("WORKROOM_HOME", "/home/portal/workspaces"))
-PORTAL_HOME = Path(os.environ.get("WORKROOM_PORTAL_HOME", str(WORKROOM_HOME / "admin" / "portal")))
+# 작업공간 루트. 환경변수로 바꿀 수 있고, 기본은 홈 폴더 아래 workroom 이다.
+WORKROOM_HOME = Path(os.environ.get("WORKROOM_HOME") or Path.home() / "workroom")
+PORTAL_HOME = Path(os.environ.get("WORKROOM_PORTAL_HOME") or WORKROOM_HOME / "admin" / "portal")
 
 
 TEXT_EXTENSIONS = {
@@ -43,7 +43,6 @@ MAX_ZIP_FILES = 1000
 MAX_ZIP_SOURCE_BYTES = 300 * 1024 * 1024
 LOGIN_RATE_WINDOW_SECONDS = 10 * 60
 LOGIN_RATE_MAX_FAILURES = 5
-MAX_RECENT_FILES = 40
 MAX_SCAN_FILES = 3000
 MAX_ADMIN_FILE_SEARCH_RESULTS = 120
 HIDDEN_DIR_NAMES = {".archive", "planning", "portal", "preview_cache", "page_cache"}
@@ -122,19 +121,12 @@ PDF_RENDER_DPI = 130
 MAX_RENDERED_PAGES = 12
 MAX_AUDIT_DISPLAY = 12
 MAX_ARCHIVE_DISPLAY = 80
-LARGE_FILE_BYTES = 20 * 1024 * 1024
-STALE_FILE_DAYS = 14
 CACHE_RETENTION_DAYS = 7
 CACHE_MAX_BYTES = 500 * 1024 * 1024
 AUDIT_ROTATE_BYTES = 20 * 1024 * 1024
-AUDIT_ROTATION_KEEP = 5
 
-AGENT_JOBS_PATH = Path(os.environ.get(
-    "WORKROOM_AGENT_JOBS_PATH", str(PORTAL_HOME / "agent_jobs.jsonl")
-))
-AGENT_JOB_LOG_DIR = Path(os.environ.get(
-    "WORKROOM_AGENT_JOB_LOG_DIR", str(PORTAL_HOME / "agent_job_logs")
-))
+AGENT_JOBS_PATH = Path(os.environ.get("WORKROOM_AGENT_JOBS_PATH") or PORTAL_HOME / "agent_jobs.jsonl")
+AGENT_JOB_LOG_DIR = Path(os.environ.get("WORKROOM_AGENT_JOB_LOG_DIR") or PORTAL_HOME / "agent_job_logs")
 # 에이전트 실행 바이너리 — 환경에 맞게 지정한다.
 HERMES_BIN = os.environ.get("HERMES_BIN", "hermes")
 HERMES_JOB_TIMEOUT_SECONDS = int(os.environ.get("HERMES_JOB_TIMEOUT_SECONDS", "900"))

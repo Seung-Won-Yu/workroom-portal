@@ -1,12 +1,9 @@
 #!/usr/bin/env python3
-import cgi
 import datetime as dt
 import html
-import os
 from pathlib import Path
 import posixpath
 import shutil
-import tempfile
 
 from workroom.core.scopes import (
     archive_destination,
@@ -26,6 +23,7 @@ from workroom.core.scopes import (
 )
 from workroom.core.settings import FILE_STATUS_LABELS, MAX_UPLOAD_BYTES, SHARED_MOVE_TARGETS
 from workroom.core.urls import portal_url
+from workroom.web.uploads import read_multipart, save_upload
 
 
 class PortalActionsMixin:
@@ -322,7 +320,11 @@ class PortalActionsMixin:
             )
             return
         content_type = self.headers.get("Content-Type", "")
-        if not content_type.lower().startswith("multipart/form-data"):
+        try:
+            if not content_type.lower().startswith("multipart/form-data"):
+                raise ValueError("multipart/form-data 가 아닙니다.")
+            form = read_multipart(self.rfile, content_type, length)
+        except ValueError:
             self.send_html(
                 "업로드 불가",
                 self.upload_error_card_html(
@@ -337,20 +339,10 @@ class PortalActionsMixin:
                 user.get("name"),
             )
             return
-
-        form = cgi.FieldStorage(
-            fp=self.rfile,
-            headers=self.headers,
-            environ={
-                "REQUEST_METHOD": "POST",
-                "CONTENT_TYPE": content_type,
-                "CONTENT_LENGTH": str(length),
-            },
-        )
-        if not self.verify_csrf_value(user, form.getfirst("csrf_token", "")):
+        if not self.verify_csrf_value(user, form.fields.get("csrf_token", "")):
             return
-        root_id = form.getfirst("root", "")
-        rel_path = form.getfirst("path", "")
+        root_id = form.fields.get("root", "")
+        rel_path = form.fields.get("path", "")
         root, folder = self.portal.resolve_path(user, root_id, rel_path)
         if not root or not folder or not can_upload_to_folder(root, folder, rel_path):
             reason = "upload_folder_scope" if root and root.get("id") == "personal" else "upload_file"
@@ -371,7 +363,8 @@ class PortalActionsMixin:
                 user.get("name"),
             )
             return
-        if "file" not in form:
+        upload = form.files.get("file")
+        if not upload:
             self.send_html(
                 "업로드 불가",
                 self.upload_error_card_html(
@@ -386,10 +379,7 @@ class PortalActionsMixin:
                 user.get("name"),
             )
             return
-        upload_item = form["file"]
-        if isinstance(upload_item, list):
-            upload_item = upload_item[0]
-        filename = upload_item.filename or ""
+        filename = upload.filename
         if not filename or filename != Path(filename).name or not safe_upload_name(filename):
             self.audit_event(user, "permission_denied", root, rel_path, folder, status="denied", reason="unsafe_upload_name", filename=filename)
             self.send_html(
@@ -428,38 +418,9 @@ class PortalActionsMixin:
             )
             return
 
-        fd, tmp_name = tempfile.mkstemp(prefix="portal-upload-", dir=str(folder))
-        tmp_path = Path(tmp_name)
-        os.close(fd)
         try:
-            written = 0
-            with tmp_path.open("wb") as out:
-                while True:
-                    chunk = upload_item.file.read(1024 * 1024)
-                    if not chunk:
-                        break
-                    written += len(chunk)
-                    if written > MAX_UPLOAD_BYTES:
-                        raise ValueError("upload too large")
-                    out.write(chunk)
-            shutil.move(str(tmp_path), str(destination))
-        except ValueError:
-            try:
-                tmp_path.unlink()
-            except OSError:
-                pass
-            self.send_html(
-                "업로드 용량 초과",
-                self.upload_size_error_html(),
-                413,
-                user.get("name"),
-            )
-            return
+            save_upload(upload, destination)
         except OSError as exc:
-            try:
-                tmp_path.unlink()
-            except OSError:
-                pass
             self.send_html(
                 "업로드 실패",
                 self.upload_error_card_html(

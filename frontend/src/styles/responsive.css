@@ -10,13 +10,6 @@
     max-height: none;
     min-height: 0;
   }
-  .upload-panel {
-    grid-template-columns: 1fr;
-  }
-  .upload-panel .btn {
-    width: 100%;
-    justify-content: center;
-  }
   .mobile-pane-switch {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -54,7 +47,6 @@
   .agent-page { grid-template-columns: 1fr; }
   .pane-resizer { display: none; }
   .outputs-pane { position: static; max-height: 600px; min-height: 400px; }
-  .bot-strip { grid-template-columns: 1fr; }
   .folder-grid { grid-template-columns: repeat(2, 1fr); }
   .dash-row { grid-template-columns: 1fr; }
   .ops-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -203,4 +195,3 @@
     display: none;
   }
 }
-

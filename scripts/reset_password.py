@@ -25,7 +25,7 @@ def update_passwords_file(username: str, name: str, password: str) -> None:
         lines = PASSWORDS_PATH.read_text(encoding="utf-8").splitlines()
     if not lines:
         lines = [
-            "Workroom Portal Portal initial passwords",
+            "Workroom Portal initial passwords",
             "Change these after rollout if needed.",
             "",
         ]
@@ -45,7 +45,7 @@ def update_passwords_file(username: str, name: str, password: str) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Reset one Workroom Portal Portal password.")
+    parser = argparse.ArgumentParser(description="Reset one Workroom Portal password.")
     parser.add_argument("username", help="Portal username, e.g. user1 or admin")
     parser.add_argument("--dry-run", action="store_true", help="Validate the user without writing files or printing a password.")
     args = parser.parse_args()

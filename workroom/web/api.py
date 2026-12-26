@@ -1,16 +1,13 @@
 #!/usr/bin/env python3
-import cgi
 import datetime as dt
 import hmac
 import json
-import os
 import posixpath
 import re
 import secrets
 import shutil
 import tempfile
 import time
-import urllib.parse
 from pathlib import Path
 
 from workroom.core.scopes import (
@@ -32,7 +29,6 @@ from workroom.core.scopes import (
     hash_password,
     is_private_client,
     is_selftest_path,
-    listing_state_params,
     normalize_date_filter,
     normalized_rel_path,
     operational_events,
@@ -63,8 +59,10 @@ from workroom.core.settings import (
     MAX_UPLOAD_BYTES,
     PERSONAL_UPLOAD_DIRS,
     SHARED_MOVE_TARGETS,
+    WORKROOM_HOME,
 )
 from workroom.core.urls import app_file_url, app_folder_url, portal_url
+from workroom.web.uploads import read_multipart, save_upload
 
 WORKFLOW_AUDIT_ACTIONS = {
     "archive",
@@ -87,7 +85,7 @@ WORKFLOW_AUDIT_ACTIONS = {
     "upload",
 }
 
-TEAM_KEY_RE = re.compile(r"^[a-z][a-z0-9_]{1,31}$")
+TEAM_KEY_RE = re.compile(r"^[a-z][a-z0-9_-]{1,31}$")
 
 COPY_TO_PERSONAL_TARGETS = {
     "research": "리서치",
@@ -95,8 +93,8 @@ COPY_TO_PERSONAL_TARGETS = {
     "summary": "요약/보고",
 }
 
-WORKSPACES_ROOT = Path("/home/portal/workspaces")
-PORTAL_PASSWORDS_PATH = Path("/home/portal/workspaces/admin/portal_initial_passwords.txt")
+WORKSPACES_ROOT = WORKROOM_HOME
+PORTAL_PASSWORDS_PATH = WORKROOM_HOME / "admin" / "portal_initial_passwords.txt"
 PORTAL_USERNAME_RE = re.compile(r"^[a-z][a-z0-9_]{1,15}$")
 DEFAULT_PERSONAL_DIRS = ("dev", "research", "summary")
 
@@ -1037,31 +1035,25 @@ class PortalApiMixin:
         if not content_type.lower().startswith("multipart/form-data"):
             self.send_json({"error": "bad_request", "message": "multipart/form-data is required"}, 400)
             return
-        form = cgi.FieldStorage(
-            fp=self.rfile,
-            headers=self.headers,
-            environ={
-                "REQUEST_METHOD": "POST",
-                "CONTENT_TYPE": content_type,
-                "CONTENT_LENGTH": str(length),
-            },
-        )
-        if not self.verify_api_csrf(user, form.getfirst("csrf_token", "")):
+        try:
+            form = read_multipart(self.rfile, content_type, length)
+        except ValueError as exc:
+            self.send_json({"error": "bad_request", "message": str(exc)}, 400)
             return
-        root_id = form.getfirst("root", "")
-        rel_path = form.getfirst("path", "")
+        if not self.verify_api_csrf(user, form.fields.get("csrf_token", "")):
+            return
+        root_id = form.fields.get("root", "")
+        rel_path = form.fields.get("path", "")
         root, folder = self.portal.resolve_path(user, root_id, rel_path)
         if not root or not folder or not can_upload_to_folder(root, folder, rel_path):
             reason = "upload_folder_scope" if root and root.get("id") == "personal" else "upload_file"
             self.api_action_error(user, reason, root, rel_path, folder, "upload location is not allowed")
             return
-        if "file" not in form:
+        upload = form.files.get("file")
+        if not upload:
             self.send_json({"error": "bad_request", "message": "file field is required"}, 400)
             return
-        upload_item = form["file"]
-        if isinstance(upload_item, list):
-            upload_item = upload_item[0]
-        filename = upload_item.filename or ""
+        filename = upload.filename
         if not filename or filename != Path(filename).name or not safe_upload_name(filename):
             self.api_action_error(user, "unsafe_upload_name", root, rel_path, folder, "file name is not allowed", filename=filename)
             return
@@ -1072,33 +1064,9 @@ class PortalApiMixin:
             self.api_action_error(user, "upload_destination", root, rel_path, folder, "upload destination is not allowed", filename=filename)
             return
 
-        fd, tmp_name = tempfile.mkstemp(prefix="portal-upload-", dir=str(folder))
-        tmp_path = Path(tmp_name)
-        os.close(fd)
         try:
-            written = 0
-            with tmp_path.open("wb") as out:
-                while True:
-                    chunk = upload_item.file.read(1024 * 1024)
-                    if not chunk:
-                        break
-                    written += len(chunk)
-                    if written > MAX_UPLOAD_BYTES:
-                        raise ValueError("upload too large")
-                    out.write(chunk)
-            shutil.move(str(tmp_path), str(destination))
-        except ValueError:
-            try:
-                tmp_path.unlink()
-            except OSError:
-                pass
-            self.send_json({"error": "upload_too_large", "message": f"max upload size is {format_size(MAX_UPLOAD_BYTES)}"}, 413)
-            return
+            save_upload(upload, destination)
         except OSError as exc:
-            try:
-                tmp_path.unlink()
-            except OSError:
-                pass
             self.send_json({"error": "upload_failed", "message": str(exc)}, 500)
             return
 
@@ -1142,7 +1110,7 @@ class PortalApiMixin:
             lines = PORTAL_PASSWORDS_PATH.read_text(encoding="utf-8").splitlines()
         if not lines:
             lines = [
-                "Workroom Portal Portal initial passwords",
+                "Workroom Portal initial passwords",
                 "Change these after rollout if needed.",
                 "",
             ]
@@ -1178,16 +1146,6 @@ class PortalApiMixin:
                 return {"username": parts[0], "name": parts[1], "password": parts[2]}
         return {}
 
-    def admin_team_options(self) -> list[str]:
-        teams = set()
-        for member in self.portal.all_users():
-            if member.get("username") == "admin":
-                continue
-            team = user_team_key(member)
-            if team and team != "unknown":
-                teams.add(team)
-        return sorted(teams)
-
     def admin_user_option_payload(self, member: dict) -> dict:
         return {
             "username": member.get("username", ""),
@@ -1213,7 +1171,7 @@ class PortalApiMixin:
             self.send_json({"error": "invalid_name", "message": "이름을 입력하세요."}, 400)
             return
         if team in {"admin", "server", "portal"} or not TEAM_KEY_RE.match(team):
-            self.send_json({"error": "invalid_team", "message": "팀명은 소문자 영문으로 시작하고 소문자/숫자/_만 2~32자로 입력하세요."}, 400)
+            self.send_json({"error": "invalid_team", "message": "팀명은 소문자 영문으로 시작하고 소문자/숫자/_/-만 2~32자로 입력하세요."}, 400)
             return
 
         personal_root = (WORKSPACES_ROOT / team / username).resolve()
@@ -1228,7 +1186,8 @@ class PortalApiMixin:
                 self.send_json({"error": "user_exists", "message": "이미 있는 아이디입니다."}, 409)
                 return
             personal_root.mkdir(parents=True, exist_ok=True)
-            team_shared.mkdir(parents=True, exist_ok=True)
+            for folder_name in SHARED_MOVE_TARGETS:
+                (team_shared / folder_name).mkdir(parents=True, exist_ok=True)
             for folder_name in DEFAULT_PERSONAL_DIRS:
                 (personal_root / folder_name).mkdir(parents=True, exist_ok=True)
             self.portal.config.setdefault("users", {})[username] = {
@@ -1397,7 +1356,6 @@ class PortalApiMixin:
         action = str(event.get("action") or "")
         actor = str(event.get("actor") or "")
         reason = str(event.get("reason") or "")
-        status = str(event.get("status") or "")
         if actor.startswith("selftest-"):
             return True
         if action == "permission_denied" and reason in {
@@ -1640,7 +1598,7 @@ class PortalApiMixin:
         for entry in entries:
             archive_rel = str(entry["archive_rel"])
             original_rel = str(entry["original_rel"])
-            if "/home/" in archive_rel or "/home/" in original_rel:
+            if str(WORKROOM_HOME) in archive_rel or str(WORKROOM_HOME) in original_rel:
                 continue
             owner = str(entry["owner_username"])
             size = int(entry["size"])
@@ -1844,7 +1802,7 @@ class PortalApiMixin:
                         "url": self.admin_browse_url(user, Path(personal["path"]).resolve() / rel) if personal else "",
                     }
                     for mtime, rel, size in recent_files
-                    if "/home/" not in rel
+                    if str(WORKROOM_HOME) not in rel
                 ],
                 "recent_events": [
                     {

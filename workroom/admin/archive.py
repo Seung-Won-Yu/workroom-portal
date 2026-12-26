@@ -1,55 +1,22 @@
 #!/usr/bin/env python3
-import datetime as dt
 import html
 import os
 from pathlib import Path
-import posixpath
-import time
-import urllib.parse
 
 from workroom.core.scopes import (
-    SORT_OPTIONS,
-    TYPE_FILTERS,
-    action_label,
     archive_root_path,
-    audit_time_label,
-    can_archive_personal_path,
-    date_filter_bounds,
-    event_primary_path,
-    file_status_key,
     file_type_info,
-    format_size,
-    is_operational_recent_path,
-    is_selftest_path,
-    listing_state_params,
-    normalize_date_filter,
     normalized_rel_path,
-    operation_notice_html,
-    operational_events,
     restore_rel_from_archive_rel,
     root_by_id,
     safe_archive_rel_path,
     safe_name,
-    shared_move_plan,
-    summarize_workspace,
-    summary_last_activity,
     user_team_key,
 )
 from workroom.core.settings import (
     ACTIVE_CONTENT_EXTENSIONS,
-    AUDIT_ACTION_LABELS,
-    AUDIT_ROTATE_BYTES,
-    CACHE_MAX_BYTES,
-    CACHE_RETENTION_DAYS,
-    FILE_STATUS_LABELS,
-    HIDDEN_DIR_NAMES,
-    LARGE_FILE_BYTES,
-    MAX_ADMIN_FILE_SEARCH_RESULTS,
     MAX_ARCHIVE_DISPLAY,
-    MAX_AUDIT_DISPLAY,
-    MAX_SCAN_FILES,
     OFFICE_PREVIEW_EXTENSIONS,
-    STALE_FILE_DAYS,
 )
 from workroom.files.preview import convert_office_to_pdf, pptx_thumbnail, render_pdf_pages
 from workroom.web.ui import preview_page
@@ -319,40 +286,3 @@ class AdminArchiveMixin:
         self.send_header("Cache-Control", "private, max-age=300")
         self.end_headers()
         self.wfile.write(data)
-
-    def archive_table_html(self, entries: list[dict], compact: bool = False) -> str:
-        if not entries:
-            return "<div class='card'><p class='muted'>현재 보관함에 복구할 항목이 없습니다.</p></div>"
-        rows = []
-        for entry in entries:
-            event = entry.get("event") or {}
-            actor = str(event.get("actor_name") or event.get("actor") or entry["owner_name"])
-            archive_rel = str(entry["archive_rel"])
-            restore_rel = str(entry["original_rel"])
-            owner = str(entry["owner_username"])
-            urls = self.admin_archive_urls(owner, archive_rel)
-            restore_action = ""
-            if not compact:
-                restore_action = f"""<div class="table-actions">
-                  <a class="button small" href="{html.escape(urls["view"], quote=True)}">보기</a>
-                  <a class="button small" href="{html.escape(urls["download"], quote=True)}">다운로드</a>
-                  <form class="inline-form" method="post" action="/restore_archive" onsubmit="return confirm('보관함에서 원래 위치로 복구합니다. 같은 이름이 있으면 안전한 새 이름으로 복구됩니다. 계속할까요?');">
-                  {self.csrf_input()}
-                  <input type="hidden" name="owner" value="{html.escape(owner, quote=True)}">
-                  <input type="hidden" name="archive_path" value="{html.escape(archive_rel, quote=True)}">
-                  <button class="button small primary" type="submit">복구</button>
-                </form></div>"""
-            rows.append(
-                f"""<tr>
-                  <td><strong>{html.escape(entry["owner_name"])}</strong><div class="muted">{html.escape(entry["team"])}</div></td>
-                  <td><span class="type-badge kind-{html.escape(entry["type_key"], quote=True)}">{html.escape(entry["type_label"])}</span></td>
-                  <td class="path-cell"><strong>{html.escape(Path(restore_rel).name)}</strong><div class="muted">{html.escape(restore_rel)}</div></td>
-                  <td>{format_size(int(entry["size"])) if int(entry["size"]) else "-"}</td>
-                  <td>{dt.datetime.fromtimestamp(float(entry["mtime"])).strftime("%Y-%m-%d %H:%M")}<div class="muted">처리: {html.escape(actor)}</div></td>
-                  <td>{restore_action}</td>
-                </tr>"""
-            )
-        return f"""<div class="admin-table-scroll"><table class="archive-table">
-          <thead><tr><th>소유자</th><th>종류</th><th>원래 위치</th><th>크기</th><th>보관일</th><th>작업</th></tr></thead>
-          <tbody>{''.join(rows)}</tbody>
-        </table></div>"""

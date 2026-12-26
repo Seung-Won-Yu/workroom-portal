@@ -1,5 +1,5 @@
 /* ============================================
-   Workroom Portal Portal — Redesigned
+   Workroom Portal — Redesigned
    ============================================ */
 
 @import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css");
@@ -109,4 +109,3 @@ em { font-style: normal; }
 .app[data-sidebar="collapsed"] {
   grid-template-columns: var(--sidebar-w-collapsed) 1fr;
 }
-

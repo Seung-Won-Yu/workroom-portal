@@ -35,11 +35,6 @@
 .kpi.warn { background: var(--amber-soft); border-color: var(--amber-line); }
 .kpi.warn strong { color: var(--amber); }
 .kpi.warn small { color: var(--amber); }
-.kpi .spark {
-  position: absolute;
-  right: 16px; bottom: 16px;
-  opacity: .7;
-}
 
 [data-density="compact"] .kpi { padding: 12px 14px; }
 [data-density="compact"] .kpi strong { font-size: 24px; }
@@ -764,6 +759,4 @@ table.data td.actions .btn:last-child { margin-right: 0; }
 /* ============== misc ============== */
 
 .divider { height: 1px; background: var(--line); }
-.muted-text { color: var(--muted); }
 .tnum { font-variant-numeric: tabular-nums; }
-

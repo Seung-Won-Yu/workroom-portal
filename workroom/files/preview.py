@@ -23,10 +23,6 @@ from workroom.core.settings import (
 from workroom.core.urls import portal_url
 
 
-def xml_text(element: ET.Element) -> str:
-    return "".join(element.itertext()).strip()
-
-
 def docx_text_preview(path: Path) -> str:
     try:
         with zipfile.ZipFile(path) as zf:
@@ -238,16 +234,6 @@ def pptx_thumbnail(path: Path) -> tuple[bytes, str] | None:
     except Exception:
         return None
     return None
-
-
-def table_html(rows: list[list[str]]) -> str:
-    if not rows:
-        return "<div class='card'><p class='muted'>표시할 셀 데이터가 없습니다.</p></div>"
-    body = []
-    for row in rows:
-        cells = "".join(f"<td>{html.escape(value)}</td>" for value in row)
-        body.append(f"<tr>{cells}</tr>")
-    return f"<div class='table-scroll'><table><tbody>{''.join(body)}</tbody></table></div>"
 
 
 def xlsx_preview_html(

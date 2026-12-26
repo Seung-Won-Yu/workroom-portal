@@ -232,10 +232,6 @@ def utc_now() -> str:
     return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
 
 
-def local_stamp() -> str:
-    return dt.datetime.now().strftime("%Y%m%d-%H%M%S")
-
-
 @contextmanager
 def job_file_lock(path: Path = AGENT_JOBS_PATH):
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -594,12 +590,6 @@ def hide_session(user: dict, session_id: str) -> dict:
             write_jobs(jobs)
             return {"session_id": session_id, "hidden_count": count}
     raise FileNotFoundError("대화를 찾을 수 없습니다.")
-
-
-def result_file_path(job: dict) -> Path:
-    cwd = Path(str(job.get("cwd", ""))).resolve()
-    role = str(job.get("role", "agent"))
-    return cwd / f"portal-agent-{role}-{local_stamp()}-{job.get('id', 'job')}.md"
 
 
 def job_log_path(job: dict) -> Path:

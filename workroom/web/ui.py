@@ -3,7 +3,7 @@ import mimetypes
 from pathlib import Path
 
 
-STATIC_DIR = Path(__file__).with_name("static")
+STATIC_DIR = Path(__file__).resolve().parents[2] / "static"
 APP_DIST_DIR = STATIC_DIR / "app"
 STATIC_ASSETS = {
     "/static/portal.css": ("text/css; charset=utf-8", STATIC_DIR / "portal.css"),
@@ -58,7 +58,7 @@ def html_page(title: str, body: str, user_name: str | None = None, nav_html: str
 <body>
   <header>
     <div class="header-left">
-      <h1><a class="brand-link" href="/app">Workroom Portal Portal</a></h1>
+      <h1><a class="brand-link" href="/app">Workroom Portal</a></h1>
       {nav_html}
     </div>
     {user_block}

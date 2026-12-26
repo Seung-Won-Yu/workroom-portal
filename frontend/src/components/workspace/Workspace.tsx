@@ -675,7 +675,7 @@ function AgentConversationPanel({
     <div className="agent-page live-agent-page" ref={agentPageRef} style={agentLayoutStyle}>
       <section className="chat-pane">
         <header className="chat-head">
-          <div className="bot-avatar">e.</div>
+          <div className="bot-avatar">W</div>
           <div className="meta">
             <strong>{agentDisplayName(selectedRole)}</strong>
             <small><span className="bot-dot running" /> {selectedRole.description} · 오늘 작업 {roleJobs.length.toLocaleString()}건</small>
@@ -710,7 +710,7 @@ function AgentConversationPanel({
 
         {!activeSession && !prompt ? (
           <div className="agent-empty inline">
-            <div className="illu">e.</div>
+            <div className="illu">W</div>
             <h2>{agentDisplayName(selectedRole)}에게 새 작업을 맡겨보세요</h2>
             <p>{selectedRole.output_hint}</p>
             <div className="prompts">
@@ -726,7 +726,7 @@ function AgentConversationPanel({
           <div className="chat-stream" ref={chatStreamRef}>
             <div className="chat-day">{activeSession ? activeSession.title : "새 작업"}</div>
             <div className="msg agent">
-              <div className="avatar">e.</div>
+              <div className="avatar">W</div>
               <div className="bubble">
                 <div className="top">
                   <strong>{selectedRole.profile}</strong>
@@ -757,7 +757,7 @@ function AgentConversationPanel({
                     </div>
                   </div>
                   <div className="msg agent">
-                    <div className="avatar">e.</div>
+                    <div className="avatar">W</div>
                     <div className="bubble">
                       <div className="top">
                         <strong>{selectedRole.profile}</strong>
@@ -902,7 +902,7 @@ function AgentConversationPanel({
           </>
         ) : (
           <div className="outputs-empty">
-            <div className="illu">e.</div>
+            <div className="illu">W</div>
             <h3>아직 산출물이 없어요</h3>
             <p>이 대화의 작업이 완료되면 여기에서 결과 파일을 바로 열 수 있습니다.</p>
           </div>
@@ -1141,40 +1141,6 @@ function AgentReferenceDialog({
         </div>
       </div>
     </ConfirmDialogFrame>
-  );
-}
-
-function AgentJobStrip({
-  jobs,
-  onOpen,
-  onOpenFile,
-}: {
-  jobs: AgentJobsPayload["jobs"];
-  onOpen: () => void;
-  onOpenFile: (path: string) => void;
-}) {
-  const visible = jobs.slice(0, 3);
-  return (
-    <section className="agent-strip" aria-label="최근 봇 요청">
-      <div>
-        <strong>최근 봇 요청</strong>
-        <span>{jobs.length ? `${jobs.length.toLocaleString()}개 기록` : "웹에서 바로 요청할 수 있습니다."}</span>
-      </div>
-      <div className="agent-strip-list">
-        {visible.length ? visible.map((job) => (
-          <button
-            type="button"
-            key={job.id}
-            className={`agent-job-chip ${job.status}`}
-            onClick={() => job.output_path ? onOpenFile(job.output_path) : onOpen()}
-          >
-            <span>{job.role_label}</span>
-            <strong>{job.status_label}</strong>
-          </button>
-        )) : null}
-        <button type="button" className="btn sm" onClick={onOpen}>새 요청</button>
-      </div>
-    </section>
   );
 }
 
