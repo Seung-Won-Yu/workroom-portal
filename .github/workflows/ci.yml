@@ -22,7 +22,8 @@ jobs:
 
   portal:
     name: Portal
-    runs-on: ubuntu-latest
+    # Playwright 1.60 은 ubuntu-latest(26.04)를 아직 지원하지 않는다.
+    runs-on: ubuntu-24.04
     env:
       WORKROOM_HOME: ${{ github.workspace }}/.ci-workroom
     steps:
