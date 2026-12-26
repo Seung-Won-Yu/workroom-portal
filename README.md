@@ -109,6 +109,7 @@ tests/       업로드, 작업 처리기, 파일 이력 단위 테스트
 
 | 증상 | 확인할 것 |
 |---|---|
+| "Python 3.10 이상이 필요합니다" 라며 안 켜짐 | macOS에 딸린 `python3` 은 3.9일 수 있습니다. `PYTHON=python3.13 ./scripts/start.sh` 처럼 새 버전을 지정합니다 |
 | "화면을 먼저 빌드하세요" 라며 안 켜짐 | `frontend` 에서 `npm ci && npm run build` 를 먼저 실행합니다 |
 | 봇 요청이 계속 "대기중" | 작업 처리기가 꺼져 있습니다. `start.sh` 로 켜거나 `python3 -m workroom.agent.worker` 를 따로 실행합니다 |
 | 봇 요청이 바로 실패함 | `hermes` 명령이 실행되는지, `HERMES_BIN` 이 맞는지 봅니다 |

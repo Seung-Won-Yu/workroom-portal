@@ -9,6 +9,12 @@ if [[ -f .env ]]; then
 fi
 PYTHON="${PYTHON:-python3}"
 
+if ! "$PYTHON" -c 'import sys; raise SystemExit(sys.version_info < (3, 10))'; then
+  echo "Python 3.10 이상이 필요합니다. 지금 쓰는 것: $("$PYTHON" --version 2>&1)" >&2
+  echo "다른 버전이 있으면 이렇게 실행하세요: PYTHON=python3.13 ./scripts/start.sh" >&2
+  exit 1
+fi
+
 if [[ ! -d static/app ]]; then
   echo "화면을 먼저 빌드하세요: cd frontend && npm ci && npm run build" >&2
   exit 1
